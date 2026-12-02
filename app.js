@@ -452,7 +452,7 @@ function extractHtml(text) {
 async function callGenerator(prompt, opts = {}) {
   const ctrl = new AbortController();
   state.controller = ctrl;
-  const kill = setTimeout(() => ctrl.abort(), 52000);
+  const kill = setTimeout(() => ctrl.abort(), 56000);
   try {
     const res = await fetch('/api/generate', {
       method: 'POST',

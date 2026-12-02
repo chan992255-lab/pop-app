@@ -13,8 +13,8 @@ const SOURCES = [
   { url: Buffer.from('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=', 'base64').toString('utf8'), model: Buffer.from('b3BlbmFpLWZhc3Q=', 'base64').toString('utf8') },
 ];
 
-const CALL_TIMEOUT_MS = 40000;
-const MAX_TOKENS = 4096;
+const CALL_TIMEOUT_MS = 50000;
+const MAX_TOKENS = 2800;
 const MAX_PROMPT = 400;
 const MAX_BASE = 16000;
 
@@ -103,7 +103,7 @@ ${SKELETON}
 - 모든 버튼은 실제로 동작한다. 누르면 즉시 숫자·색·문구가 바뀐다.
 - 결과에는 '다시 하기' 또는 '초기화'가 있다.
 - 말투는 짧고 친근한 한국어. 사용자를 '너'라고 부르지 않는다.
-- HTML 전체 5~12KB, 200줄 이내. 핵심 기능 하나를 제대로 만든다.
+- HTML 전체 4~8KB, 150줄 이내. 군더더기 없이 핵심 기능 하나를 제대로 만든다.
 - 출력 전 스스로 확인한다: 390px에서 가로 스크롤이 없는가, 첫 화면에 결과와 버튼이 함께 보이는가, 글꼴이 sans인가, 모든 버튼이 동작하는가.
 
 [금지]
@@ -196,21 +196,66 @@ async function ask(source, messages, signal) {
   try {
     const res = await fetch(source.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'PopApp/1.0' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream, application/json',
+        'User-Agent': 'PopApp/1.0',
+      },
       signal: controller.signal,
       body: JSON.stringify({
         model: source.model,
         messages,
-        stream: false,
+        stream: true,
         temperature: 0.7,
         max_tokens: MAX_TOKENS,
       }),
     });
     if (!res.ok) throw new Error('upstream ' + res.status);
-    const data = await res.json();
-    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (typeof content !== 'string') throw new Error('empty');
-    return extractHtml(content);
+
+    const type = res.headers.get('content-type') || '';
+    if (type.includes('application/json') || !res.body) {
+      const data = await res.json();
+      const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (typeof content !== 'string') throw new Error('empty');
+      return extractHtml(content);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let text = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const json = JSON.parse(payload);
+          const delta = json && json.choices && json.choices[0] && (json.choices[0].delta || json.choices[0].message);
+          if (delta && typeof delta.content === 'string') text += delta.content;
+        } catch (e) {
+          /* json이 아닌 줄은 건너뜄다 */
+        }
+      }
+      if (text.toLowerCase().includes('</html>')) {
+        try {
+          await reader.cancel();
+        } catch (e) {
+          /* ignore */
+        }
+        break;
+      }
+    }
+
+    if (!text.trim()) throw new Error('empty');
+    return extractHtml(text);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onAbort);
