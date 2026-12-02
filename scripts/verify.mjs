@@ -101,11 +101,19 @@ await page.waitForTimeout(250);
 
 /* 4) 한 줄 프롬프트 → 생성 */
 await page.locator('.tab[data-tab="create"]').click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: path.join(OUT, '05-create.png') });
+results.overflow = await page.evaluate(() => ({
+  scrollWidth: document.documentElement.scrollWidth,
+  innerWidth: window.innerWidth,
+  manifest: !!document.querySelector('link[rel="manifest"]'),
+  appleCapable: (document.querySelector('meta[name="apple-mobile-web-app-capable"]') || {}).content || null,
+}));
 await page.locator('#promptInput').fill(PROMPT);
 const t0 = Date.now();
 await page.locator('#generateBtn').click();
 await page.waitForSelector('#making:not([hidden])');
-await page.screenshot({ path: path.join(OUT, '05-making.png') });
+await page.screenshot({ path: path.join(OUT, '06-making.png') });
 await page.waitForSelector('#viewer:not([hidden])', { timeout: 70000 });
 await page.waitForTimeout(1200);
 results.generateMs = Date.now() - t0;
@@ -127,7 +135,7 @@ if (innerFrame) {
     results.madeLayout = { error: e.message };
   }
 }
-await page.screenshot({ path: path.join(OUT, '06-generated.png') });
+await page.screenshot({ path: path.join(OUT, '07-generated.png') });
 const stored = await page.evaluate(() => localStorage.getItem('popapp:v1'));
 results.stored = stored ? JSON.parse(stored).apps.length : 0;
 if (stored) {
@@ -139,7 +147,7 @@ if (stored) {
 await page.locator('#actRemix').click();
 await page.waitForSelector('#makeSheet:not([hidden])');
 await page.locator('#remixInput').fill('색을 더 밝고 산뜻하게');
-await page.screenshot({ path: path.join(OUT, '07-remix-sheet.png') });
+await page.screenshot({ path: path.join(OUT, '07b-remix-sheet.png') });
 const t1 = Date.now();
 await page.locator('#remixBtn').click();
 await page.waitForSelector('#making:not([hidden])');
@@ -149,7 +157,7 @@ await page.waitForSelector('#viewer:not([hidden])', { timeout: 15000 });
 results.remixMs = Date.now() - t1;
 results.remixTitle = await page.locator('#viewerTitle').innerText();
 results.remixText = ((await page.frameLocator('#appFrame').locator('body').innerText()) || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-await page.screenshot({ path: path.join(OUT, '08-remixed.png') });
+await page.screenshot({ path: path.join(OUT, '08b-remixed.png') });
 const stored2 = await page.evaluate(() => localStorage.getItem('popapp:v1'));
 if (stored2) {
   const apps = JSON.parse(stored2).apps;

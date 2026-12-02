@@ -120,7 +120,7 @@ function renderLibrary() {
     row.innerHTML =
       '<button class="lib-art" style="background:' + artStyle(a) + '">' + (a.emoji || '⚡') + '</button>' +
       '<button class="lib-main"><div class="lib-title">' + esc(a.title) + '</div>' +
-      '<div class="lib-sub">' + (a.origin === 'seed' ? '피드 앱 · 즐겨찾기' : timeAgo(a.createdAt)) + '</div></button>' +
+      '<div class="lib-sub">' + libMeta(a) + '</div></button>' +
       '<div class="lib-actions">' +
       '<button class="ghost-icon" data-act="share" aria-label="공유"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M9 7l3-3 3 3M6 13v5.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V13"/></svg></button>' +
       '<button class="ghost-icon danger" data-act="del" aria-label="삭제"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>' +
@@ -131,6 +131,12 @@ function renderLibrary() {
     row.querySelector('[data-act="del"]').addEventListener('click', () => removeApp(a));
     list.appendChild(row);
   });
+}
+
+function libMeta(a) {
+  const label = a.origin === 'seed' ? '피드 앱' : a.origin === 'remix' ? '리믹스' : a.origin === 'builtin' ? '기본 템플릿' : '내가 만든 앱';
+  const when = a.createdAt ? timeAgo(a.createdAt) : '';
+  return when ? label + ' · ' + when : label;
 }
 
 function favoriteApps() {

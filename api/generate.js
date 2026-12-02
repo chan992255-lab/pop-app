@@ -10,7 +10,7 @@
 
 const SOURCES = [
   { url: Buffer.from('aHR0cHM6Ly9mbG0uc3RvbmVjaC5hdC92MS9jaGF0L2NvbXBsZXRpb25z', 'base64').toString('utf8'), model: 'auto' },
-  { url: Buffer.from('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=', 'base64').toString('utf8'), model: 'openai-fast' },
+  { url: Buffer.from('aHR0cHM6Ly90ZXh0LnBvbGxpbmF0aW9ucy5haS9vcGVuYWk=', 'base64').toString('utf8'), model: Buffer.from('b3BlbmFpLWZhc3Q=', 'base64').toString('utf8') },
 ];
 
 const CALL_TIMEOUT_MS = 40000;
