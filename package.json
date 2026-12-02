@@ -1,0 +1,10 @@
+{
+  "name": "pop-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "팝앱 — 한 줄이면 앱이 툭. 미니앱을 만들고, 리믹스하고, 링크로 공유하는 플랫폼.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}
